@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+import hashlib
+import secrets
+import hmac
+from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
@@ -12,7 +15,10 @@ from app.schemas.customer_session import CustomerSessionResponse
 
 from app.ai.client import customer_chat
 
+from uuid import UUID
 
+from app.core.auth import get_current_user_id
+from app.api.agent import get_owned_agent
 router = APIRouter(
     prefix="/customer",
     tags=["Customer"]
@@ -24,6 +30,7 @@ def customer_chat_endpoint(
     agent_id: int,
     message: str,
     session_id: int,
+    session_token: str = Header(..., alias="X-Session-Token"),
     db: Session = Depends(get_db)
 ):
     # --------------------------------------------------
@@ -55,6 +62,26 @@ def customer_chat_endpoint(
         raise HTTPException(
             status_code=400,
             detail="Session does not belong to this agent"
+        )
+
+        # Verify customer session token
+    if not session.access_token_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session token",
+        )
+
+    provided_token_hash = hashlib.sha256(
+        session_token.encode("utf-8")
+    ).hexdigest()
+
+    if not hmac.compare_digest(
+        provided_token_hash,
+        session.access_token_hash,
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session token",
         )
 
     # --------------------------------------------------
@@ -226,16 +253,28 @@ def create_customer_session(
             detail="Agent not found"
         )
 
+    access_token = secrets.token_urlsafe(32)
+
+    access_token_hash = hashlib.sha256(
+        access_token.encode("utf-8")
+    ).hexdigest()
+
     session = CustomerSession(
-        agent_id=agent_id
+        agent_id=agent_id,
+        access_token_hash=access_token_hash,
     )
 
     db.add(session)
     db.commit()
     db.refresh(session)
 
-    return session
-
+    return {
+        "id": session.id,
+        "agent_id": session.agent_id,
+        "access_token": access_token,
+        "created_at": session.created_at,
+        "updated_at": session.updated_at,
+    }
 
 # ======================================================
 # GET CUSTOMER SESSION MESSAGES
@@ -247,16 +286,14 @@ def create_customer_session(
 def get_session_messages(
     agent_id: int,
     session_id: int,
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
-    # Find agent
-    agent = db.get(Agent, agent_id)
-
-    if agent is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Agent not found"
-        )
+    agent = get_owned_agent(
+    agent_id=agent_id,
+    user_id=user_id,
+    db=db,
+)
 
     # Find session
     session = db.get(CustomerSession, session_id)
@@ -305,16 +342,15 @@ def get_session_messages(
 )
 def get_customer_sessions(
     agent_id: int,
+     user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
-    # Find agent
-    agent = db.get(Agent, agent_id)
-
-    if agent is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Agent not found"
-        )
+    
+    agent = get_owned_agent(
+    agent_id=agent_id,
+    user_id=user_id,
+    db=db,
+)
 
     sessions = db.scalars(
         select(CustomerSession)

@@ -1,6 +1,8 @@
-from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Integer, String
+from datetime import datetime, timezone
+from uuid import UUID
+
+from sqlalchemy import DateTime, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -12,6 +14,12 @@ class Agent(Base):
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
+        index=True,
+    )
+
+    owner_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
         index=True,
     )
 

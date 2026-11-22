@@ -22,6 +22,7 @@ export default function RepresentativePage() {
 
   const [agent, setAgent] = useState<Agent | null>(null);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
@@ -38,7 +39,7 @@ export default function RepresentativePage() {
 
         // 1. Get agent information
         const agentResponse = await fetch(
-          `${API_URL}/agents/${agentId}`
+          `${API_URL}/agents/public/${agentId}`,
         );
 
         if (!agentResponse.ok) {
@@ -54,7 +55,7 @@ export default function RepresentativePage() {
           `${API_URL}/customer/agents/${agentId}/session`,
           {
             method: "POST",
-          }
+          },
         );
 
         if (!sessionResponse.ok) {
@@ -65,6 +66,7 @@ export default function RepresentativePage() {
 
         setSessionId(sessionData.id);
 
+        setSessionToken(sessionData.access_token);
         // 3. Initial AI message
         setMessages([
           {
@@ -93,9 +95,7 @@ export default function RepresentativePage() {
   }, [agentId]);
 
   const sendMessage = async () => {
-    if (!input.trim() || sessionId === null || sending) {
-      return;
-    }
+    if (!input.trim() || sessionId === null || !sessionToken || sending) return;
 
     const userMessage = input.trim();
 
@@ -112,12 +112,13 @@ export default function RepresentativePage() {
 
     try {
       const response = await fetch(
-        `${API_URL}/customer/${agentId}/chat?message=${encodeURIComponent(
-          userMessage
-        )}&session_id=${sessionId}`,
+        `${API_URL}/customer/${agentId}/chat?message=${encodeURIComponent(userMessage)}&session_id=${sessionId}`,
         {
           method: "POST",
-        }
+          headers: {
+            "X-Session-Token": sessionToken!,
+          },
+        },
       );
 
       if (!response.ok) {
@@ -140,8 +141,7 @@ export default function RepresentativePage() {
         ...previous,
         {
           role: "assistant",
-          content:
-            "Sorry, something went wrong. Please try again.",
+          content: "Sorry, something went wrong. Please try again.",
         },
       ]);
     } finally {
@@ -152,9 +152,7 @@ export default function RepresentativePage() {
   if (!agent && loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50">
-        <p className="text-gray-500">
-          Starting AI Representative...
-        </p>
+        <p className="text-gray-500">Starting AI Representative...</p>
       </main>
     );
   }
@@ -164,9 +162,7 @@ export default function RepresentativePage() {
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
           <div>
-            <p className="text-sm text-gray-500">
-              REPREZ
-            </p>
+            <p className="text-sm text-gray-500">REPREZ</p>
 
             <h1 className="text-xl font-bold">
               {agent?.business_name ?? "AI Representative"} AI Representative
@@ -189,11 +185,7 @@ export default function RepresentativePage() {
                 : `Session ID: ${sessionId}`}
           </span>
 
-          {agent && (
-            <span>
-              Agent ID: {agent.id}
-            </span>
-          )}
+          {agent && <span>Agent ID: {agent.id}</span>}
         </div>
 
         <div className="flex-1 space-y-4">
@@ -201,9 +193,7 @@ export default function RepresentativePage() {
             <div
               key={index}
               className={`flex ${
-                message.role === "user"
-                  ? "justify-end"
-                  : "justify-start"
+                message.role === "user" ? "justify-end" : "justify-start"
               }`}
             >
               <div
@@ -247,12 +237,7 @@ export default function RepresentativePage() {
 
           <button
             onClick={sendMessage}
-            disabled={
-              loading ||
-              sending ||
-              sessionId === null ||
-              !input.trim()
-            }
+            disabled={loading || sending || sessionId === null || !input.trim()}
             className="rounded-xl bg-black px-6 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             Send
