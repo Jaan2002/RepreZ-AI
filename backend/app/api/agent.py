@@ -596,6 +596,30 @@ def get_public_agent(
 
     return agent
 
+@router.post("/{agent_id}/publish")
+def publish_agent(
+    agent_id: int,
+    user_id: UUID = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    agent = get_owned_agent(
+        agent_id=agent_id,
+        user_id=user_id,
+        db=db,
+    )
+
+    agent.status = "published"
+
+    db.commit()
+    db.refresh(agent)
+
+    return {
+        "message": "AI Representative published successfully",
+        "agent_id": agent.id,
+        "status": agent.status,
+    }
+
+
 @router.get("/", response_model=list[AgentResponse])
 def get_agents(
     user_id: UUID = Depends(get_current_user_id),
@@ -998,8 +1022,6 @@ def onboarding_chat_endpoint(
 
             if source is not None:
                 existing_entry.source_id = source.id
-
-    agent.status = "learning"
 
     db.commit()
 

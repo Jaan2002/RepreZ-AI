@@ -87,7 +87,7 @@ export default function BusinessDashboard() {
           <div className="flex flex-wrap items-center gap-3">
             {isPublished && (
               <Link
-                href={`/agent/${agent.id}`}
+                href={`/representative/${agent.id}`}
                 target="_blank"
                 className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/15 px-4 py-3 text-xs font-bold text-white backdrop-blur-xs transition hover:-translate-y-0.5 hover:bg-white/25"
               >
@@ -198,7 +198,7 @@ export default function BusinessDashboard() {
             <button
               type="button"
               onClick={() =>
-                copyText(`${window.location.origin}/agent/${agent.id}`, "url")
+                copyText(`${window.location.origin}/representative/${agent.id}`, "url")
               }
               className="rounded-xl border border-[#f5c2e7] bg-white px-4 py-2.5 text-xs font-bold text-[#6b21a8] transition hover:bg-[#faf5ff]"
             >
@@ -206,7 +206,7 @@ export default function BusinessDashboard() {
             </button>
 
             <Link
-              href={`/agent/${agent.id}`}
+              href={`/representative/${agent.id}`}
               target="_blank"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7e22ce] to-[#ec4899] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:opacity-95"
             >

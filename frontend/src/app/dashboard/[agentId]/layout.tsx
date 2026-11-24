@@ -16,6 +16,7 @@ export type Agent = {
 type AgentContextType = {
   agent: Agent;
   userEmail: string;
+  updateAgentStatus: (status: string) => void;
 };
 
 const AgentContext = createContext<AgentContextType | null>(null);
@@ -43,7 +44,12 @@ export default function AgentDashboardLayout({
   const [errorMessage, setErrorMessage] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-
+  
+  function updateAgentStatus(status: string) {
+  setAgent((current) =>
+    current ? { ...current, status } : current
+  );
+}
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -354,7 +360,7 @@ export default function AgentDashboardLayout({
   );
 
   return (
-    <AgentContext.Provider value={{ agent, userEmail }}>
+    <AgentContext.Provider value={{ agent, userEmail, updateAgentStatus }}>
       <div className="min-h-screen bg-[#f8f7fb] text-[#241636] lg:flex">
         {/* Desktop Sidebar */}
         <div className="hidden lg:sticky lg:top-0 lg:block lg:h-screen">
