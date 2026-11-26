@@ -45,11 +45,11 @@ def customer_chat_endpoint(
             detail="Agent not found"
         )
 
-    if agent.status != "published":
-        raise HTTPException(
-            status_code=404,
-            detail="Agent not found"
-        )
+    if agent.status != "published" or agent.archived_at is not None:
+      raise HTTPException(
+        status_code=404,
+        detail="Agent not found"
+    )
 
     # --------------------------------------------------
     # Find customer session
@@ -258,11 +258,11 @@ def create_customer_session(
             status_code=404,
             detail="Agent not found"
         )
-    if agent.status != "published":
-        raise HTTPException(
-            status_code=404,
-            detail="Agent not found"
-        )
+    if agent.status != "published" or agent.archived_at is not None:
+      raise HTTPException(
+        status_code=404,
+        detail="Agent not found"
+    )
     
     access_token = secrets.token_urlsafe(32)
 

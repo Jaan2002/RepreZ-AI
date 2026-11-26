@@ -26,6 +26,7 @@ class AgentResponse(BaseModel):
     business_name: str
     status: str
     created_at: datetime
+    archived_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

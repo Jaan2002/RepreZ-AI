@@ -39,3 +39,9 @@ class Agent(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+
+    archived_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+    )

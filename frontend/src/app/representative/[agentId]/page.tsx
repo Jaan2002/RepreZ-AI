@@ -1,264 +1,7 @@
-// "use client";
-
-// import { useEffect, useState } from "react";
-// import { useParams } from "next/navigation";
-
-// type Message = {
-//   role: "user" | "assistant";
-//   content: string;
-// };
-
-// type Agent = {
-//   id: number;
-//   business_name: string;
-//   status: string;
-// };
-
-// const API_URL = process.env.NEXT_PUBLIC_API_URL;
-
-// export default function RepresentativePage() {
-//   const params = useParams();
-//   const agentId = params.agentId as string;
-
-//   const [agent, setAgent] = useState<Agent | null>(null);
-//   const [sessionId, setSessionId] = useState<number | null>(null);
-//   const [sessionToken, setSessionToken] = useState<string | null>(null);
-//   const [messages, setMessages] = useState<Message[]>([]);
-//   const [input, setInput] = useState("");
-//   const [loading, setLoading] = useState(true);
-//   const [sending, setSending] = useState(false);
-//   const [error, setError] = useState(false);
-
-//   useEffect(() => {
-//     if (!agentId) return;
-
-//     const startRepresentative = async () => {
-//       try {
-//         setLoading(true);
-//         setError(false);
-
-//         // 1. Get agent information
-//         const agentResponse = await fetch(
-//           `${API_URL}/agents/public/${agentId}`,
-//         );
-
-//         if (!agentResponse.ok) {
-//           throw new Error("Failed to fetch agent");
-//         }
-
-//         const agentData: Agent = await agentResponse.json();
-
-//         setAgent(agentData);
-
-//         // 2. Create a new customer session
-//         const sessionResponse = await fetch(
-//           `${API_URL}/customer/agents/${agentId}/session`,
-//           {
-//             method: "POST",
-//           },
-//         );
-
-//         if (!sessionResponse.ok) {
-//           throw new Error("Failed to create session");
-//         }
-
-//         const sessionData = await sessionResponse.json();
-
-//         setSessionId(sessionData.id);
-
-//         setSessionToken(sessionData.access_token);
-//         // 3. Initial AI message
-//         setMessages([
-//           {
-//             role: "assistant",
-//             content: `Hi! I'm the AI Representative for ${agentData.business_name}. How can I help you?`,
-//           },
-//         ]);
-//       } catch (error) {
-//         console.error("Failed to start representative:", error);
-
-//         setError(true);
-
-//         setMessages([
-//           {
-//             role: "assistant",
-//             content:
-//               "Sorry, I couldn't start the AI Representative. Please try again.",
-//           },
-//         ]);
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-
-//     startRepresentative();
-//   }, [agentId]);
-
-//   const sendMessage = async () => {
-//     if (!input.trim() || sessionId === null || !sessionToken || sending) return;
-
-//     const userMessage = input.trim();
-
-//     setMessages((previous) => [
-//       ...previous,
-//       {
-//         role: "user",
-//         content: userMessage,
-//       },
-//     ]);
-
-//     setInput("");
-//     setSending(true);
-
-//     try {
-//       const response = await fetch(
-//         `${API_URL}/customer/${agentId}/chat?message=${encodeURIComponent(userMessage)}&session_id=${sessionId}`,
-//         {
-//           method: "POST",
-//           headers: {
-//             "X-Session-Token": sessionToken!,
-//           },
-//         },
-//       );
-
-//       if (!response.ok) {
-//         throw new Error("Failed to get AI response");
-//       }
-
-//       const data = await response.json();
-
-//       setMessages((previous) => [
-//         ...previous,
-//         {
-//           role: "assistant",
-//           content: data.reply,
-//         },
-//       ]);
-//     } catch (error) {
-//       console.error("Chat error:", error);
-
-//       setMessages((previous) => [
-//         ...previous,
-//         {
-//           role: "assistant",
-//           content: "Sorry, something went wrong. Please try again.",
-//         },
-//       ]);
-//     } finally {
-//       setSending(false);
-//     }
-//   };
-
-//   if (!agent && loading) {
-//     return (
-//       <main className="flex min-h-screen items-center justify-center bg-gray-50">
-//         <p className="text-gray-500">Starting AI Representative...</p>
-//       </main>
-//     );
-//   }
-
-//   return (
-//     <main className="min-h-screen bg-gray-50">
-//       <header className="border-b bg-white">
-//         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-//           <div>
-//             <p className="text-sm text-gray-500">REPREZ</p>
-
-//             <h1 className="text-xl font-bold">
-//               {agent?.business_name ?? "AI Representative"} AI Representative
-//             </h1>
-//           </div>
-
-//           <div className="rounded-full bg-green-100 px-3 py-1 text-sm text-green-700">
-//             ● Active
-//           </div>
-//         </div>
-//       </header>
-
-//       <section className="mx-auto flex min-h-[calc(100vh-73px)] max-w-4xl flex-col px-6 py-6">
-//         <div className="mb-4 flex items-center justify-between text-sm text-gray-500">
-//           <span>
-//             {loading
-//               ? "Starting conversation..."
-//               : error
-//                 ? "Unable to start"
-//                 : `Session ID: ${sessionId}`}
-//           </span>
-
-//           {agent && <span>Agent ID: {agent.id}</span>}
-//         </div>
-
-//         <div className="flex-1 space-y-4">
-//           {messages.map((message, index) => (
-//             <div
-//               key={index}
-//               className={`flex ${
-//                 message.role === "user" ? "justify-end" : "justify-start"
-//               }`}
-//             >
-//               <div
-//                 className={`max-w-[75%] rounded-2xl px-4 py-3 ${
-//                   message.role === "user"
-//                     ? "bg-black text-white"
-//                     : "border bg-white text-gray-800"
-//                 }`}
-//               >
-//                 {message.content}
-//               </div>
-//             </div>
-//           ))}
-
-//           {sending && (
-//             <div className="flex justify-start">
-//               <div className="rounded-2xl border bg-white px-4 py-3 text-gray-500">
-//                 Reprez is thinking...
-//               </div>
-//             </div>
-//           )}
-//         </div>
-
-//         <div className="mt-6 flex gap-3 border-t pt-4">
-//           <input
-//             value={input}
-//             onChange={(event) => setInput(event.target.value)}
-//             onKeyDown={(event) => {
-//               if (event.key === "Enter") {
-//                 sendMessage();
-//               }
-//             }}
-//             placeholder={
-//               agent
-//                 ? `Ask ${agent.business_name} anything...`
-//                 : "Ask anything..."
-//             }
-//             disabled={loading || sending || sessionId === null}
-//             className="flex-1 rounded-xl border bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-gray-300"
-//           />
-
-//           <button
-//             onClick={sendMessage}
-//             disabled={loading || sending || sessionId === null || !input.trim()}
-//             className="rounded-xl bg-black px-6 py-3 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-//           >
-//             Send
-//           </button>
-//         </div>
-//       </section>
-//     </main>
-//   );
-// }
-
-
 "use client";
 
 import Link from "next/link";
-import {
-  KeyboardEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 
 type Message = {
@@ -302,6 +45,7 @@ export default function RepresentativePage() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
 
   // Smooth typewriter state for newest AI reply
   const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
@@ -366,9 +110,20 @@ export default function RepresentativePage() {
     try {
       setLoading(true);
       setError(false);
+      setUnavailable(false);
+      setAgent(null);
+      setSessionId(null);
+      setSessionToken(null);
+      setMessages([]);
       setTypingMessageId(null);
 
       const agentResponse = await fetch(`${API_URL}/agents/public/${agentId}`);
+
+      if (agentResponse.status === 404) {
+        setUnavailable(true);
+        return;
+      }
+
       if (!agentResponse.ok) {
         throw new Error("Failed to fetch agent");
       }
@@ -541,6 +296,39 @@ export default function RepresentativePage() {
   const businessInitial = businessName.charAt(0).toUpperCase() || "R";
   const showSuggestions =
     messages.length === 1 && !loading && !error && !sending;
+
+  if (unavailable) {
+    return (
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f8f7fb] px-5 text-[#2e1547]">
+        <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-[#c084fc]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-[#f472b6]/20 blur-3xl" />
+
+        <div className="relative w-full max-w-md rounded-[32px] border border-[#ebe0f8] bg-white/90 p-8 text-center shadow-[0_20px_50px_rgba(126,34,206,0.08)] backdrop-blur-md">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f3f0f7] text-2xl text-[#8a76a3]">
+            <span>☾</span>
+          </div>
+
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#e7e1ed] bg-[#f7f5f9] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#81758e]">
+            <span className="h-2 w-2 rounded-full bg-[#9ca3af]" />
+            Currently Offline
+          </div>
+
+          <h1 className="mt-5 text-xl font-bold tracking-tight text-[#30213f]">
+            This AI representative is unavailable.
+          </h1>
+
+          <p className="mt-3 text-sm leading-6 text-[#81758e]">
+            This business has temporarily taken its AI representative offline.
+            Please contact the business directly for assistance.
+          </p>
+
+          <div className="mt-7 border-t border-[#f1eaf7] pt-5 text-xs font-semibold text-[#a18eb8]">
+            Powered by RepreZ
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!agent && loading) {
     return (
@@ -795,7 +583,9 @@ export default function RepresentativePage() {
 
                         <button
                           type="button"
-                          onClick={() => handleCopy(message.id, message.content)}
+                          onClick={() =>
+                            handleCopy(message.id, message.content)
+                          }
                           className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#8e7ca6] opacity-75 transition hover:bg-[#faf5ff] hover:text-[#7e22ce] group-hover:opacity-100"
                         >
                           {copiedId === message.id ? "Copied ✓" : "Copy"}

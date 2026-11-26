@@ -11,6 +11,7 @@ export type Agent = {
   id: number;
   business_name: string;
   status: string;
+  archived_at?: string | null;
 };
 
 type AgentContextType = {
@@ -44,12 +45,10 @@ export default function AgentDashboardLayout({
   const [errorMessage, setErrorMessage] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  
+
   function updateAgentStatus(status: string) {
-  setAgent((current) =>
-    current ? { ...current, status } : current
-  );
-}
+    setAgent((current) => (current ? { ...current, status } : current));
+  }
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -90,7 +89,7 @@ export default function AgentDashboardLayout({
 
         if (response.status === 404) {
           throw new Error(
-            "Business not found or you do not have access to it."
+            "Business not found or you do not have access to it.",
           );
         }
 
@@ -103,7 +102,7 @@ export default function AgentDashboardLayout({
       } catch (error) {
         console.error("Business workspace error:", error);
         setErrorMessage(
-          error instanceof Error ? error.message : "Something went wrong."
+          error instanceof Error ? error.message : "Something went wrong.",
         );
       } finally {
         setLoading(false);
@@ -156,11 +155,14 @@ export default function AgentDashboardLayout({
     );
   }
 
-  const isPublished = agent.status?.toLowerCase() === "published";
+  const isArchived = Boolean(agent.archived_at);
+  const isPublished =
+    !isArchived && agent.status?.toLowerCase() === "published";
+  const displayStatus = isArchived ? "Archived" : agent.status ? agent.status.charAt(0).toUpperCase() + agent.status.slice(1) : "Draft";
   const isOverview = pathname === `/dashboard/${agentId}`;
   const isRepresentative = pathname.startsWith(`/dashboard/${agentId}/train`);
   const isKnowledgeBase = pathname.startsWith(
-    `/dashboard/${agentId}/knowledge-base`
+    `/dashboard/${agentId}/knowledge-base`,
   );
 
   const currentPage = isOverview
@@ -177,7 +179,13 @@ export default function AgentDashboardLayout({
       href: `/dashboard/${agent.id}`,
       active: isOverview,
       icon: (
-        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <svg
+          className="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
           <rect x="3" y="3" width="7" height="7" rx="2" />
           <rect x="14" y="3" width="7" height="7" rx="2" />
           <rect x="14" y="14" width="7" height="7" rx="2" />
@@ -190,7 +198,13 @@ export default function AgentDashboardLayout({
       href: `/dashboard/${agent.id}/train`,
       active: isRepresentative,
       icon: (
-        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <svg
+          className="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
           <path d="M12 2a7 7 0 0 0-4 12.75V18h8v-3.25A7 7 0 0 0 12 2Z" />
           <path d="M9 21h6M12 7v4m-2-2h4" strokeLinecap="round" />
         </svg>
@@ -201,9 +215,18 @@ export default function AgentDashboardLayout({
       href: `/dashboard/${agent.id}/knowledge-base`,
       active: isKnowledgeBase,
       icon: (
-        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <svg
+          className="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
           <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
-          <path d="M4 17a2.5 2.5 0 0 1 2.5-2.5H20M8 7h8M8 10.5h5" strokeLinecap="round" />
+          <path
+            d="M4 17a2.5 2.5 0 0 1 2.5-2.5H20M8 7h8M8 10.5h5"
+            strokeLinecap="round"
+          />
         </svg>
       ),
     },
@@ -228,7 +251,13 @@ export default function AgentDashboardLayout({
           className="rounded-lg p-1.5 text-[#cbb8e6] hover:bg-white/10 hover:text-white lg:hidden"
           aria-label="Close navigation"
         >
-          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            className="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
           </svg>
         </button>
@@ -307,8 +336,18 @@ export default function AgentDashboardLayout({
             href={`/dashboard/${agent.id}#business-profile`}
             className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-[#d5c6eb] transition hover:bg-white/[0.07] hover:text-white"
           >
-            <svg className="h-[18px] w-[18px] text-[#a994c7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="h-[18px] w-[18px] text-[#a994c7]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             Business Profile
           </Link>
@@ -317,8 +356,18 @@ export default function AgentDashboardLayout({
             href="/dashboard"
             className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-[#d5c6eb] transition hover:bg-white/[0.07] hover:text-white"
           >
-            <svg className="h-[18px] w-[18px] text-[#a994c7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            <svg
+              className="h-[18px] w-[18px] text-[#a994c7]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                d="m15 18-6-6 6-6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
             All Businesses
           </Link>
@@ -346,7 +395,13 @@ export default function AgentDashboardLayout({
             title="Sign out"
             className="rounded-lg p-2 text-[#cbb8e6] transition hover:bg-white/10 hover:text-[#fbcfe8]"
           >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
               <path
                 d="M10 17l5-5-5-5M15 12H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"
                 strokeLinecap="round"
@@ -388,7 +443,13 @@ export default function AgentDashboardLayout({
                 className="rounded-xl border border-[#e5dcf2] bg-[#faf8fd] p-2 text-[#3b1d5e] lg:hidden"
                 aria-label="Open menu"
               >
-                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
                   <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
                 </svg>
               </button>
@@ -422,18 +483,24 @@ export default function AgentDashboardLayout({
             </div>
 
             <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
-                isPublished
-                  ? "border-[#f5c2e7] bg-[#fdf2f8] text-[#be185d]"
-                  : "border-[#e4d4f7] bg-[#f5efff] text-[#6b21a8]"
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+                isArchived
+                  ? "border-[#e5e1eb] bg-[#f3f1f5] text-[#756b80]"
+                  : isPublished
+                    ? "border-[#f5c2e7] bg-[#fdf2f8] text-[#be185d]"
+                    : "border-[#e4d4f7] bg-[#f5efff] text-[#6b21a8]"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isPublished ? "bg-[#ec4899]" : "bg-[#9333ea]"
+                  isArchived
+                    ? "bg-[#9ca3af]"
+                    : isPublished
+                      ? "bg-[#ec4899]"
+                      : "bg-[#9333ea]"
                 }`}
               />
-              {agent.status || "Draft"}
+              {displayStatus}
             </span>
           </header>
 
