@@ -6,8 +6,7 @@ from app.api.health import router as health_router
 from app.api.agent import router as agent_router
 from app.api.customer import router as customer_router
 
-from app.database.database import engine
-from app.database.base import Base
+
 
 # Import models so SQLAlchemy knows about all tables
 from app.models.agent import Agent
@@ -20,11 +19,6 @@ from app.models.customer_session import CustomerSession
 from app.models.customer_message import CustomerMessage
 from app.api.appointment import router as appointment_router
 
-# ---------------------------------------------------------
-# Database
-# ---------------------------------------------------------
-
-Base.metadata.create_all(bind=engine)
 
 
 # ---------------------------------------------------------
