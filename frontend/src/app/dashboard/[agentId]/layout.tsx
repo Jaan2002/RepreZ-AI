@@ -2,10 +2,18 @@
 
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createClient } from "@/lib/supabase/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const POLL_INTERVAL_MS = 20000;
 
 export type Agent = {
   id: number;
@@ -17,6 +25,9 @@ export type Agent = {
 type AgentContextType = {
   agent: Agent;
   userEmail: string;
+  pendingCount: number;
+  setPendingCount: (count: number) => void;
+  refreshPendingCount: () => Promise<void>;
   updateAgentStatus: (status: string) => void;
 };
 
@@ -46,15 +57,85 @@ export default function AgentDashboardLayout({
   const [userEmail, setUserEmail] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  function updateAgentStatus(status: string) {
+  const [pendingCount, setPendingCountState] = useState(0);
+  const [newBookingAlert, setNewBookingAlert] = useState<{
+    addedCount: number;
+    totalPending: number;
+  } | null>(null);
+
+  const hasLoadedPendingRef = useRef(false);
+  const prevPendingRef = useRef(0);
+
+  const updateAgentStatus = useCallback((status: string) => {
     setAgent((current) => (current ? { ...current, status } : current));
-  }
+  }, []);
+
+  // Instant setter used by child pages after local state updates
+  const setPendingCount = useCallback((count: number) => {
+    const safeCount = Math.max(0, count);
+    prevPendingRef.current = safeCount;
+    setPendingCountState(safeCount);
+  }, []);
+
+  const refreshPendingCount = useCallback(async () => {
+    if (!agentId || !API_URL) return;
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session) return;
+
+      const response = await fetch(
+        `${API_URL}/appointments/agents/${agentId}?_t=${Date.now()}`,
+        {
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        },
+      );
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+      if (!Array.isArray(data)) return;
+
+      const nextPending = data.filter(
+        (item: { status?: string }) => item.status?.toLowerCase() === "pending",
+      ).length;
+
+      if (
+        hasLoadedPendingRef.current &&
+        nextPending > prevPendingRef.current
+      ) {
+        setNewBookingAlert({
+          addedCount: nextPending - prevPendingRef.current,
+          totalPending: nextPending,
+        });
+      }
+
+      hasLoadedPendingRef.current = true;
+      prevPendingRef.current = nextPending;
+      setPendingCountState(nextPending);
+    } catch {
+      // Ignore background polling errors
+    }
+  }, [agentId]);
+
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     if (!agentId) return;
+
+    hasLoadedPendingRef.current = false;
+    prevPendingRef.current = 0;
+    setPendingCountState(0);
+    setNewBookingAlert(null);
 
     async function fetchBusiness() {
       try {
@@ -112,6 +193,34 @@ export default function AgentDashboardLayout({
     fetchBusiness();
   }, [agentId, router]);
 
+  useEffect(() => {
+    if (!agent || agent.archived_at) return;
+    if (agent.status?.toLowerCase() !== "published") return;
+
+    refreshPendingCount();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshPendingCount();
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        refreshPendingCount();
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [agent, refreshPendingCount]);
+
   async function handleLogout() {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -158,11 +267,18 @@ export default function AgentDashboardLayout({
   const isArchived = Boolean(agent.archived_at);
   const isPublished =
     !isArchived && agent.status?.toLowerCase() === "published";
-  const displayStatus = isArchived ? "Archived" : agent.status ? agent.status.charAt(0).toUpperCase() + agent.status.slice(1) : "Draft";
+  const displayStatus = isArchived
+    ? "Archived"
+    : agent.status
+      ? agent.status.charAt(0).toUpperCase() + agent.status.slice(1)
+      : "Draft";
   const isOverview = pathname === `/dashboard/${agentId}`;
   const isRepresentative = pathname.startsWith(`/dashboard/${agentId}/train`);
   const isKnowledgeBase = pathname.startsWith(
     `/dashboard/${agentId}/knowledge-base`,
+  );
+  const isAppointments = pathname.startsWith(
+    `/dashboard/${agentId}/appointments`,
   );
 
   const currentPage = isOverview
@@ -171,13 +287,16 @@ export default function AgentDashboardLayout({
       ? "AI Representative"
       : isKnowledgeBase
         ? "Knowledge Base"
-        : "Workspace";
+        : isAppointments
+          ? "Appointments"
+          : "Workspace";
 
   const navItems = [
     {
       name: "Overview",
       href: `/dashboard/${agent.id}`,
       active: isOverview,
+      badge: 0,
       icon: (
         <svg
           className="h-[18px] w-[18px]"
@@ -197,6 +316,7 @@ export default function AgentDashboardLayout({
       name: "AI Representative",
       href: `/dashboard/${agent.id}/train`,
       active: isRepresentative,
+      badge: 0,
       icon: (
         <svg
           className="h-[18px] w-[18px]"
@@ -214,6 +334,7 @@ export default function AgentDashboardLayout({
       name: "Knowledge Base",
       href: `/dashboard/${agent.id}/knowledge-base`,
       active: isKnowledgeBase,
+      badge: 0,
       icon: (
         <svg
           className="h-[18px] w-[18px]"
@@ -226,6 +347,29 @@ export default function AgentDashboardLayout({
           <path
             d="M4 17a2.5 2.5 0 0 1 2.5-2.5H20M8 7h8M8 10.5h5"
             strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      name: "Appointments",
+      href: `/dashboard/${agent.id}/appointments`,
+      active: isAppointments,
+      badge: pendingCount,
+      icon: (
+        <svg
+          className="h-[18px] w-[18px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18" strokeLinecap="round" />
+          <path
+            d="m9 16 2 2 4-4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       ),
@@ -305,22 +449,30 @@ export default function AgentDashboardLayout({
             <Link
               key={item.name}
               href={item.href}
-              className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-all ${
+              className={`group flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-all ${
                 item.active
                   ? "bg-gradient-to-r from-[#7e22ce]/85 to-[#be185d]/75 font-medium text-white shadow-sm"
                   : "text-[#d5c6eb] hover:bg-white/[0.07] hover:text-white"
               }`}
             >
-              <span
-                className={
-                  item.active
-                    ? "text-[#fbcfe8]"
-                    : "text-[#a994c7] group-hover:text-white"
-                }
-              >
-                {item.icon}
+              <span className="flex min-w-0 items-center gap-3">
+                <span
+                  className={
+                    item.active
+                      ? "text-[#fbcfe8]"
+                      : "text-[#a994c7] group-hover:text-white"
+                  }
+                >
+                  {item.icon}
+                </span>
+                <span className="truncate">{item.name}</span>
               </span>
-              <span>{item.name}</span>
+
+              {item.badge > 0 && (
+                <span className="shrink-0 rounded-full bg-[#ec4899]/25 px-2 py-0.5 text-[10px] font-bold text-[#fbcfe8] ring-1 ring-[#f472b6]/40">
+                  {item.badge} pending
+                </span>
+              )}
             </Link>
           ))}
         </nav>
@@ -415,7 +567,16 @@ export default function AgentDashboardLayout({
   );
 
   return (
-    <AgentContext.Provider value={{ agent, userEmail, updateAgentStatus }}>
+    <AgentContext.Provider
+      value={{
+        agent,
+        userEmail,
+        pendingCount,
+        setPendingCount,
+        refreshPendingCount,
+        updateAgentStatus,
+      }}
+    >
       <div className="min-h-screen bg-[#f8f7fb] text-[#241636] lg:flex">
         {/* Desktop Sidebar */}
         <div className="hidden lg:sticky lg:top-0 lg:block lg:h-screen">
@@ -482,27 +643,88 @@ export default function AgentDashboardLayout({
               </div>
             </div>
 
-            <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
-                isArchived
-                  ? "border-[#e5e1eb] bg-[#f3f1f5] text-[#756b80]"
-                  : isPublished
-                    ? "border-[#f5c2e7] bg-[#fdf2f8] text-[#be185d]"
-                    : "border-[#e4d4f7] bg-[#f5efff] text-[#6b21a8]"
-              }`}
-            >
+            <div className="flex items-center gap-2.5">
+              {pendingCount > 0 && !isAppointments && (
+                <Link
+                  href={`/dashboard/${agent.id}/appointments`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#fbcfe8] bg-[#fdf2f8] px-3 py-1 text-xs font-bold text-[#be185d] transition hover:border-[#f472b6] hover:bg-[#fce7f3]"
+                >
+                  <span className="h-2 w-2 rounded-full bg-[#ec4899]" />
+                  <span>{pendingCount} Pending</span>
+                </Link>
+              )}
+
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
                   isArchived
-                    ? "bg-[#9ca3af]"
+                    ? "border-[#e5e1eb] bg-[#f3f1f5] text-[#756b80]"
                     : isPublished
-                      ? "bg-[#ec4899]"
-                      : "bg-[#9333ea]"
+                      ? "border-[#e9d5ff] bg-[#faf5ff] text-[#7e22ce]"
+                      : "border-[#e4d4f7] bg-[#f5efff] text-[#6b21a8]"
                 }`}
-              />
-              {displayStatus}
-            </span>
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isArchived
+                      ? "bg-[#9ca3af]"
+                      : isPublished
+                        ? "bg-[#9333ea]"
+                        : "bg-[#9333ea]"
+                  }`}
+                />
+                {displayStatus}
+              </span>
+            </div>
           </header>
+
+          {/* New Appointment Request Toast Banner */}
+          {newBookingAlert && (
+            <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-2xl border-2 border-[#f5c2e7] bg-white p-4 shadow-xl">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-[#ec4899]" />
+                  <div>
+                    <p className="text-xs font-extrabold text-[#241636]">
+                      New appointment request
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#6b5f7d]">
+                      +{newBookingAlert.addedCount} new pending{" "}
+                      {newBookingAlert.addedCount === 1
+                        ? "request"
+                        : "requests"}{" "}
+                      ({newBookingAlert.totalPending} total pending).
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setNewBookingAlert(null)}
+                  className="rounded-lg px-1.5 py-0.5 text-xs font-bold text-[#8a76a3] hover:bg-[#faf5ff] hover:text-[#241636]"
+                  aria-label="Dismiss notification"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewBookingAlert(null)}
+                  className="rounded-xl px-3 py-1.5 text-xs font-bold text-[#6f5d87] hover:bg-[#faf5ff]"
+                >
+                  Dismiss
+                </button>
+                <Link
+                  href={`/dashboard/${agent.id}/appointments`}
+                  onClick={() => setNewBookingAlert(null)}
+                  className="rounded-xl bg-gradient-to-r from-[#7e22ce] to-[#ec4899] px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:opacity-95"
+                >
+                  Review Requests →
+                </Link>
+              </div>
+            </div>
+          )}
 
           <div className="flex-1">{children}</div>
         </div>

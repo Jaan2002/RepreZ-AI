@@ -18,7 +18,7 @@ from app.models.knowledge_source import KnowledgeSource
 from app.models.onboarding import OnboardingMessage
 from app.models.customer_session import CustomerSession
 from app.models.customer_message import CustomerMessage
-
+from app.api.appointment import router as appointment_router
 
 # ---------------------------------------------------------
 # Database
@@ -60,6 +60,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(agent_router)
 app.include_router(customer_router)
+app.include_router(appointment_router)
 
 
 # ---------------------------------------------------------

@@ -14,11 +14,14 @@ from app.models.customer_session import CustomerSession
 from app.schemas.customer_session import CustomerSessionResponse
 
 from app.ai.client import customer_chat
+from app.ai.booking_agent import process_booking_message
 
 from uuid import UUID
 
 from app.core.auth import get_current_user_id
 from app.api.agent import get_owned_agent
+from app.api.appointment import confirm_pending_booking
+
 router = APIRouter(
     prefix="/customer",
     tags=["Customer"]
@@ -238,6 +241,219 @@ def customer_chat_endpoint(
         "reply": reply
     }
 
+
+@router.post("/{agent_id}/booking-chat")
+def customer_booking_chat_endpoint(
+    agent_id: int,
+    message: str,
+    session_id: int,
+    session_token: str = Header(..., alias="X-Session-Token"),
+    db: Session = Depends(get_db)
+):
+    # Verify that the business is published
+    agent = db.get(Agent, agent_id)
+
+    if agent is None or agent.status != "published" or agent.archived_at is not None:
+        raise HTTPException(
+            status_code=404,
+            detail="Agent not found"
+        )
+
+    # Verify customer session
+    session = db.get(CustomerSession, session_id)
+
+    if session is None or session.agent_id != agent_id:
+        raise HTTPException(
+            status_code=404,
+            detail="Customer session not found"
+        )
+
+    if not session.access_token_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session token"
+        )
+
+    provided_token_hash = hashlib.sha256(
+        session_token.encode("utf-8")
+    ).hexdigest()
+
+    if not hmac.compare_digest(
+        provided_token_hash,
+        session.access_token_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session token"
+        )
+
+    # Load business profile
+    profile = db.scalars(
+        select(BusinessProfile).where(
+            BusinessProfile.agent_id == agent_id
+        )
+    ).first()
+
+    if profile is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Business profile not found"
+        )
+
+    # Load current business knowledge
+    knowledge_entries = db.scalars(
+        select(KnowledgeEntry)
+        .where(KnowledgeEntry.agent_id == agent_id)
+        .order_by(
+            KnowledgeEntry.category,
+            KnowledgeEntry.created_at
+        )
+    ).all()
+
+    # Load previous conversation
+    previous_messages = db.scalars(
+        select(CustomerMessage)
+        .where(CustomerMessage.session_id == session_id)
+        .order_by(CustomerMessage.created_at)
+    ).all()
+
+    history = [
+        {
+            "role": msg.role,
+            "content": msg.content
+        }
+        for msg in previous_messages
+    ]
+
+    knowledge_context = {
+        "business_name": agent.business_name,
+        "business_type": profile.business_type,
+        "location": profile.location,
+        "description": profile.description,
+        "knowledge": [
+            {
+                "category": entry.category,
+                "title": entry.title,
+                "content": entry.content,
+                "metadata": entry.extra_data,
+            }
+            for entry in knowledge_entries
+        ],
+    }
+
+    
+    # Handle explicit booking confirmation before calling Gemini.
+    confirmation_phrases = {
+        "yes",
+        "yes, confirm",
+        "yes confirm",
+        "i confirm",
+        "i confirm the booking",
+        "confirm",
+        "confirm booking",
+        "please confirm",
+        "please book it",
+        "book it",
+        "yes, book it",
+        "yes book it",
+    }
+
+    normalized_message = message.strip().casefold()
+
+    if (
+        session.pending_booking
+        and normalized_message in confirmation_phrases
+    ):
+        try:
+            result = confirm_pending_booking(
+                agent_id=agent_id,
+                session_id=session_id,
+                session_token=session_token,
+                confirmation_message=message,
+                db=db,
+            )
+
+            if result["success"]:
+                reply = (
+                    "Your appointment is confirmed!\n\n"
+                    f"Service: {result['service_name']}\n"
+                    f"Date and time: {result['starts_at']}\n"
+                    f"Price: ₹{result['price']}\n"
+                    f"Booking ID: {result['appointment_id']}"
+                )
+            else:
+                reply = result["message"]
+
+        except Exception as exc:
+            db.rollback()
+            print(
+                "BOOKING CONFIRMATION ERROR:",
+                type(exc).__name__,
+                str(exc),
+            )
+            raise HTTPException(
+                status_code=500,
+                detail="We could not complete your booking. Please try again.",
+            )
+
+        db.add(CustomerMessage(
+            agent_id=agent_id,
+            session_id=session_id,
+            role="user",
+            content=message,
+        ))
+
+        db.add(CustomerMessage(
+            agent_id=agent_id,
+            session_id=session_id,
+            role="assistant",
+            content=reply,
+        ))
+
+        db.commit()
+
+        return {"reply": reply}
+
+    # Get Gemini response
+    try:
+        reply = process_booking_message(
+    message=message,
+    history=history,
+    knowledge_context=knowledge_context,
+    agent_id=agent_id,
+    session_id=session_id,
+    session_token=session_token,
+    db=db,
+)
+
+    except Exception as exc:
+        print("GEMINI BOOKING ERROR:", type(exc).__name__, str(exc))
+
+        raise HTTPException(
+            status_code=502,
+            detail="Booking assistant is temporarily unavailable."
+        )
+
+    # Save both messages
+    db.add(CustomerMessage(
+        agent_id=agent_id,
+        session_id=session_id,
+        role="user",
+        content=message
+    ))
+
+    db.add(CustomerMessage(
+        agent_id=agent_id,
+        session_id=session_id,
+        role="assistant",
+        content=reply
+    ))
+
+    db.commit()
+
+    return {
+        "reply": reply
+    }
 
 # ======================================================
 # CREATE CUSTOMER SESSION

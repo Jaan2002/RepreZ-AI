@@ -79,8 +79,8 @@ export default function BusinessDashboard() {
             </h2>
 
             <p className="mt-3 text-sm leading-relaxed text-[#f3e8ff] sm:text-[15px]">
-              Say hi to your AI buddy, shape how it talks to customers, and
-              keep all your happy business notes in one sweet spot.
+              Say hi to your AI buddy, shape how it talks to customers, and keep
+              all your happy business notes in one sweet spot.
             </p>
           </div>
 
@@ -108,7 +108,7 @@ export default function BusinessDashboard() {
       </section>
 
       {/* Two Cute Feature Cards */}
-      <section className="mt-8 grid gap-5 md:grid-cols-2">
+      <section className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {/* AI Representative Card */}
         <Link
           href={`/dashboard/${agent.id}/train`}
@@ -172,6 +172,40 @@ export default function BusinessDashboard() {
             </span>
           </div>
         </Link>
+
+        {/* Appointments Card */}
+        <Link
+          href={`/dashboard/${agent.id}/appointments`}
+          className="group relative flex flex-col justify-between rounded-[30px] border-2 border-[#efe3fc] bg-white p-6 shadow-[0_8px_28px_rgba(126,34,206,0.04)] transition-all duration-200 hover:-translate-y-1 hover:border-[#c084fc] hover:shadow-[0_14px_35px_rgba(168,85,247,0.12)] sm:p-7"
+        >
+          <div>
+            <div className="flex items-center justify-between">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f3e8ff] text-xl text-[#7e22ce] transition-all group-hover:scale-105 group-hover:bg-gradient-to-br group-hover:from-[#7e22ce] group-hover:to-[#ec4899] group-hover:text-white">
+                ♡
+              </div>
+              <span className="rounded-full bg-[#faf5ff] px-3 py-1 text-[11px] font-bold text-[#7e22ce] ring-1 ring-[#ede4f7]">
+                Customer Bookings
+              </span>
+            </div>
+
+            <h3 className="mt-6 text-xl font-bold text-[#2e1547]">
+              Appointments
+            </h3>
+
+            <p className="mt-2 text-sm leading-relaxed text-[#6f5d87]">
+              Manage customer appointment requests, approve bookings, track
+              confirmed appointments, and keep everything organized in one
+              place.
+            </p>
+          </div>
+
+          <div className="mt-7 flex items-center justify-between border-t border-[#f5eeff] pt-4 text-sm font-bold text-[#7e22ce]">
+            <span>Manage appointments</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#faf5ff] transition-all group-hover:translate-x-0.5 group-hover:bg-[#7e22ce] group-hover:text-white">
+              →
+            </span>
+          </div>
+        </Link>
       </section>
 
       {/* Published Live Banner */}
@@ -198,7 +232,10 @@ export default function BusinessDashboard() {
             <button
               type="button"
               onClick={() =>
-                copyText(`${window.location.origin}/representative/${agent.id}`, "url")
+                copyText(
+                  `${window.location.origin}/representative/${agent.id}`,
+                  "url",
+                )
               }
               className="rounded-xl border border-[#f5c2e7] bg-white px-4 py-2.5 text-xs font-bold text-[#6b21a8] transition hover:bg-[#faf5ff]"
             >

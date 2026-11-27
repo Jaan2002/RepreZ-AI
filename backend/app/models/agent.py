@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import DateTime, Integer, String, Uuid
+from sqlalchemy import Boolean, DateTime, Integer, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -34,6 +34,13 @@ class Agent(Base):
         default="learning",
     )
 
+    booking_requires_approval: Mapped[bool] = mapped_column(
+         Boolean,
+         nullable=False,
+         default=False,
+         server_default="false",
+        )
+    
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

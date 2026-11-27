@@ -4,7 +4,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
-
+from sqlalchemy import DateTime, ForeignKey, Integer, String, JSON
 
 class CustomerSession(Base):
     __tablename__ = "customer_sessions"
@@ -27,7 +27,11 @@ class CustomerSession(Base):
         unique=True,
         index=True,
     )
-    
+
+    pending_booking: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),
