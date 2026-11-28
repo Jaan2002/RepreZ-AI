@@ -9,7 +9,7 @@ RepreZ-AI is an AI-powered virtual receptionist that helps small and local busin
 
 **Live Demo:** https://reprez-frontend-277453064816.asia-south1.run.app
 
-**Project Demo:** [Watch on YouTube](ADD_YOUR_YOUTUBE_LINK)
+**Project Demo:** [Watch on YouTube](https://youtu.be/FSc-VBqk6Bc)
 
 ---
 
