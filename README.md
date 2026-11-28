@@ -48,7 +48,6 @@ Customers can interact with the representative to ask questions, explore busines
 ### Customer Interaction
 - Interactive customer chat interface.
 - Text-based conversations.
-- Voice interaction support.
 - Business-specific responses.
 
 ### Appointment and Booking Management
@@ -60,12 +59,11 @@ Customers can interact with the representative to ask questions, explore busines
 - Manage AI representatives.
 - Monitor customer interactions.
 - Access booking information.
-- Manage business settings and representative configurations.
 
 ### Shareable AI Representative
 - Dedicated representative link for each business.
 - Easy customer access without installing an application.
-- Designed for sharing through websites, QR codes, and social platforms.
+- Designed for sharing through websites and social platforms.
 
 ---
 
@@ -75,7 +73,7 @@ Customers can interact with the representative to ask questions, explore busines
 2. **Train:** The owner provides business information to build its knowledge base.
 3. **Configure:** The representative can be customized to match the business's communication style.
 4. **Publish:** The business gets a shareable representative link.
-5. **Connect:** Customers interact with the AI through text or voice.
+5. **Connect:** Customers interact with the AI through text.
 6. **Manage:** Business owners manage bookings and customer interactions through their dashboard.
 
 ---
