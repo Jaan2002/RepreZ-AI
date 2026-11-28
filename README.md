@@ -1,126 +1,159 @@
-# RepreZ-AI 🤖
+# RepreZ-AI
+### Your Business, Always Here!
 
-**AI representatives for real businesses.**
+<img width="1906" height="907" alt="Screenshot 2026-11-28 052632" src="https://github.com/user-attachments/assets/b2eddffd-348a-4ea9-99ca-f2d2408d1873" />
 
-RepreZ-AI is a platform for creating AI-powered business representatives that can interact with users, answer questions using business-specific knowledge, and help automate everyday business interactions.
+**An AI-Powered Virtual Business Representative for 24/7 Customer Engagement**
 
-The idea is simple: businesses shouldn't have to answer the same questions repeatedly or manually handle every initial customer interaction. They should be able to create an AI representative that understands their business and helps users get the information they need.
+RepreZ-AI is an AI-powered virtual receptionist that helps small and local businesses answer customer queries, manage appointment bookings, and stay connected with customers around the clock — without requiring a dedicated receptionist or even an existing website.
 
-## 💡 The Problem
+**Live Demo:** https://reprez-frontend-277453064816.asia-south1.run.app
 
-Small businesses often rely on manual communication to answer questions, explain services, and share information with potential customers.
+**Project Demo:** [Watch on YouTube](ADD_YOUR_YOUTUBE_LINK)
 
-This can lead to repetitive work, delayed responses, and missed opportunities.
+---
 
-RepreZ-AI explores how AI agents can make these interactions more accessible, consistent, and scalable.
+## The Problem
 
-## 🚀 What I'm Building
+Small businesses such as cafés, salons, and local shops frequently miss customer inquiries because business owners cannot always be available to answer questions or manage bookings.
 
-* **Business-specific AI representatives** — Create an AI representative associated with a business.
-* **Knowledge onboarding** — Build a workflow for collecting and managing information about a business.
-* **Knowledge-driven interactions** — Enable representatives to use business-specific information when responding to users.
-* **Agent management** — Provide a way to create and manage business representatives through a web interface.
-* **A foundation for workflow automation** — Explore how AI representatives can eventually handle more complex business tasks.
+Traditional solutions often require additional staff, expensive websites, or complicated customer management systems.
 
-The goal is to move beyond a generic chatbot toward an AI representative grounded in the context of a real business.
+Small businesses need an affordable and accessible way to stay connected with their customers.
 
-## 🛠️ Tech Stack
+## Our Solution
 
-**Frontend**
+RepreZ-AI gives every business its own personalized AI representative.
 
-* Next.js
-* React
-* TypeScript
-* CSS
+Business owners can create an AI representative, train it using their business information, and share it with customers through a simple link or QR code.
 
-**Backend**
+Customers can interact with the representative to ask questions, explore business information, and request appointments — anytime, from anywhere.
 
-* Python
-* FastAPI
-* SQLAlchemy
-* Pydantic
+**No dedicated receptionist. No complicated setup. Just an AI representative for your business.**
 
-**Database & AI**
+---
 
-* PostgreSQL
-* Supabase
-* OpenRouter for LLM access
+## Key Features
 
-## 🏗️ Architecture
+### AI-Powered Virtual Representative
+- Personalized AI assistant for every business.
+- Answers customer questions using business-specific knowledge.
+- Provides conversational customer assistance.
 
-```text
-Business Owner
-      |
-      v
-Next.js Web Application
-      |
-      v
-FastAPI Backend
-      |
-      +------ Agent Management
-      |
-      +------ Business Knowledge
-      |
-      +------ AI / LLM Integration
-      |
-      v
-PostgreSQL Database
-```
+### Business Knowledge Training
+- Create and configure business representatives.
+- Train AI using business information.
+- Customize the representative's communication style and personality.
 
-The frontend communicates with the backend through API endpoints. The backend manages agent-related data, business knowledge, and integration with language models.
+### Customer Interaction
+- Interactive customer chat interface.
+- Text-based conversations.
+- Voice interaction support.
+- Business-specific responses.
 
-## 🧪 Current Development
+### Appointment and Booking Management
+- Customer appointment booking workflow.
+- Manage booking requests.
+- Business owner booking dashboard.
 
-RepreZ-AI is an actively developed project. Current work focuses on building the core backend and frontend workflows.
+### Business Owner Dashboard
+- Manage AI representatives.
+- Monitor customer interactions.
+- Access booking information.
+- Manage business settings and representative configurations.
 
-Areas of development include:
+### Shareable AI Representative
+- Dedicated representative link for each business.
+- Easy customer access without installing an application.
+- Designed for sharing through websites, QR codes, and social platforms.
 
-* Agent creation and management
-* Business-specific knowledge storage
-* Knowledge onboarding and preview
-* Frontend-to-backend API integration
-* LLM-powered business interactions
+---
 
-Features are being developed incrementally, so the repository represents a work in progress rather than a finished production platform.
+## Application Workflow
 
-## 🎯 What's Next
+1. **Create:** A business owner creates a personalized AI representative.
+2. **Train:** The owner provides business information to build its knowledge base.
+3. **Configure:** The representative can be customized to match the business's communication style.
+4. **Publish:** The business gets a shareable representative link.
+5. **Connect:** Customers interact with the AI through text or voice.
+6. **Manage:** Business owners manage bookings and customer interactions through their dashboard.
 
-* Improve the reliability of knowledge-grounded responses.
-* Build a smoother business onboarding experience.
-* Connect business context to agent conversations.
-* Introduce workflow-oriented agent capabilities.
-* Add evaluation and testing for agent responses.
-* Explore safeguards for incorrect or unsupported answers.
+---
 
-## 💻 Getting Started
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | Next.js, React, TypeScript |
+| Styling | Tailwind CSS |
+| Backend | Python, FastAPI |
+| Database | PostgreSQL, Supabase |
+| Authentication | Supabase Auth |
+| AI Integration | Google Gemini API |
+| Deployment | Google Cloud Run |
+| Version Control | Git, GitHub |
+
+---
+
+## System Architecture
+
+RepreZ-AI follows a frontend-backend architecture:
+
+- **Frontend:** Next.js application providing the business owner dashboard, training interface, and customer-facing representative.
+- **Backend:** FastAPI handles business logic, authentication, AI interactions, customer sessions, and booking workflows.
+- **Database:** Supabase PostgreSQL stores business representatives, knowledge entries, customer sessions, and related application data.
+- **AI Layer:** Gemini API powers AI-driven customer conversations using business-specific information.
+- **Cloud Infrastructure:** Google Cloud Run hosts the deployed application services.
+
+---
+
+## Live Application
+
+Try RepreZ-AI:
+
+**[Open RepreZ-AI Live Demo](https://reprez-frontend-277453064816.asia-south1.run.app)**
+
+Explore the application by accessing a business representative and experiencing its customer interaction workflow.
+
+---
+
+## Local Setup
 
 ### Prerequisites
 
-* Python 3.10+
-* Node.js and npm
-* PostgreSQL or a configured Supabase database
-* An LLM provider API key
+- Python 3.11+
+- Node.js
+- npm
+- PostgreSQL / Supabase account
+- Google Gemini API key
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Jaan2002/RepreZ-AI.git
 cd RepreZ-AI
 ```
 
-### 2. Configure the backend
-
-Navigate to the backend directory and create a virtual environment:
+### 2. Backend Setup
 
 ```bash
 cd backend
-python -m venv venv
+
+python -m venv myenv
 ```
 
-Activate it on Windows:
+Activate the virtual environment.
+
+**Windows:**
 
 ```bash
-venv\Scripts\activate
+myenv\Scripts\activate
+```
+
+**Linux / macOS:**
+
+```bash
+source myenv/bin/activate
 ```
 
 Install dependencies:
@@ -129,30 +162,37 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Configure the required environment variables in a local `.env` file, using the project's environment configuration as the source of truth.
+Configure the required backend environment variables.
 
-### 3. Start the backend
+Run database migrations:
+
+```bash
+alembic upgrade head
+```
+
+Start the backend:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Confirm the application import path matches the current backend structure. If configured, FastAPI's interactive API documentation is available at `/docs`.
+Backend API documentation:
 
-### 4. Configure the frontend
+```text
+http://localhost:8000/docs
+```
 
-In a separate terminal, navigate to the frontend directory:
+### 3. Frontend Setup
+
+Open another terminal:
 
 ```bash
 cd frontend
+
 npm install
 ```
 
-Create a `.env.local` file and configure the backend URL:
-
-```env
-NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
-```
+Configure the required frontend environment variables in `.env.local`.
 
 Start the development server:
 
@@ -160,26 +200,67 @@ Start the development server:
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open the application:
 
-*Note: Setup commands and environment variables may need adjustment to match the current repository configuration.*
+```text
+http://localhost:3000
+```
 
-## 🌱 Project Philosophy
+---
 
-I'm interested in building AI systems that do more than generate text.
+## Environment Configuration
 
-I want to explore how AI representatives can understand context, use relevant knowledge, and eventually execute useful workflows while remaining predictable and reliable.
+The application requires environment variables for database connectivity, authentication, AI integration, and frontend-backend communication.
 
-RepreZ-AI is my attempt to learn by building a practical product from the ground up.
+Configure the required values in your local environment files.
 
-## 📌 Status
+Never commit API keys, database credentials, Supabase service-role keys, or other secrets to GitHub.
 
-**In active development.**
+---
 
-This project is being built incrementally, with an emphasis on practical AI applications, full-stack engineering, and agent-oriented workflows.
+## Target Users
 
-## 👩‍💻 Author
+RepreZ-AI is designed for businesses that need accessible, always-available customer assistance:
 
-**Jaanvi**
+- Cafés and restaurants
+- Salons and beauty studios
+- Local retail shops
+- Small service-based businesses
+- Appointment-based businesses
+
+---
+
+## Future Scope
+
+Our vision is to make RepreZ-AI a complete AI-powered business communication platform.
+
+Potential enhancements include:
+
+- WhatsApp and website integrations.
+- Multilingual AI conversations.
+- Advanced voice-based interactions.
+- Automated booking confirmations and reminders.
+- Business analytics and customer insights.
+- More advanced knowledge ingestion and retrieval.
+
+---
+
+## Our Vision
+
+We believe every business deserves an intelligent digital presence, regardless of its size or technical resources.
+
+RepreZ-AI aims to make AI-powered customer engagement accessible to small businesses, helping them save time, improve customer experiences, and never miss an opportunity to connect.
+
+**RepreZ-AI — Every Business Deserves an AI Representative.**
+
+---
+
+## Developed By
+
+**Jaanvi Kapoor**
 
 GitHub: [@Jaan2002](https://github.com/Jaan2002)
+
+---
+
+*Built using Google Gemini AI, modern web technologies, and Google Cloud.*
